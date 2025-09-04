@@ -200,97 +200,97 @@ function FloorPlan() {
   }), [moveTable, tables]);
 
   return (
-    <DndProvider backend={HTML5Backend}>
-        <div className="grid flex-1 grid-cols-1 gap-6 lg:grid-cols-4">
-          <div className="lg:col-span-1 flex flex-col gap-6">
+    <div className="grid flex-1 grid-cols-1 gap-6 lg:grid-cols-4">
+        <div className="lg:col-span-1 flex flex-col gap-6">
+        <Card>
+            <CardHeader>
+            <CardTitle>Toolbox</CardTitle>
+            <CardDescription>Add tables</CardDescription>
+            </CardHeader>
+            <CardContent className="flex justify-around gap-4">
+            <TableToolboxItem shape="square" />
+            <TableToolboxItem shape="circle" />
+            </CardContent>
+        </Card>
             <Card>
-              <CardHeader>
-                <CardTitle>Toolbox</CardTitle>
-                <CardDescription>Add tables</CardDescription>
-              </CardHeader>
-              <CardContent className="flex justify-around gap-4">
-                <TableToolboxItem shape="square" />
-                <TableToolboxItem shape="circle" />
-              </CardContent>
-            </Card>
-             <Card>
-              <CardHeader>
-                <CardTitle>Waiters</CardTitle>
-                <CardDescription>Assign to tables</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {waiters.map(waiter => <WaiterItem key={waiter.id} waiter={waiter} />)}
-              </CardContent>
-            </Card>
-          </div>
-
-          <div className="lg:col-span-3">
-              <Card className="h-full min-h-[70vh]">
-                <CardHeader className="flex flex-row items-start justify-between">
-                    <div>
-                        <CardTitle>Floor Plan & Assignments</CardTitle>
-                        <CardDescription>Drag waiters to tables to assign them. Drag tables to move.</CardDescription>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <Hand className="h-4 w-4" />
-                        <span>Drag & Drop</span>
-                    </div>
-                </CardHeader>
-                <CardContent ref={drop} id="floorplan-canvas" className="relative h-full w-full rounded-lg border-2 border-dashed">
-                  {Object.values(tables).map((table) => (
-                    <DraggableTable 
-                        key={table.id}
-                        {...table}
-                        onAssignWaiter={handleAssignWaiter}
-                        waiter={waiters.find(w => w.id === table.waiterId)}
-                    >
-                      <span className="font-bold text-lg">Table {table.id}</span>
-                      <span className="text-xs capitalize text-muted-foreground">{table.status}</span>
-                    </DraggableTable>
-                  ))}
-                </CardContent>
-              </Card>
-            </div>
+            <CardHeader>
+            <CardTitle>Waiters</CardTitle>
+            <CardDescription>Assign to tables</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+            {waiters.map(waiter => <WaiterItem key={waiter.id} waiter={waiter} />)}
+            </CardContent>
+        </Card>
         </div>
-    </DndProvider>
-    )
+
+        <div className="lg:col-span-3">
+            <Card className="h-full min-h-[70vh]">
+            <CardHeader className="flex flex-row items-start justify-between">
+                <div>
+                    <CardTitle>Floor Plan & Assignments</CardTitle>
+                    <CardDescription>Drag waiters to tables to assign them. Drag tables to move.</CardDescription>
+                </div>
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Hand className="h-4 w-4" />
+                    <span>Drag & Drop</span>
+                </div>
+            </CardHeader>
+            <CardContent ref={drop} id="floorplan-canvas" className="relative h-full w-full rounded-lg border-2 border-dashed">
+                {Object.values(tables).map((table) => (
+                <DraggableTable 
+                    key={table.id}
+                    {...table}
+                    onAssignWaiter={handleAssignWaiter}
+                    waiter={waiters.find(w => w.id === table.waiterId)}
+                >
+                    <span className="font-bold text-lg">Table {table.id}</span>
+                    <span className="text-xs capitalize text-muted-foreground">{table.status}</span>
+                </DraggableTable>
+                ))}
+            </CardContent>
+            </Card>
+        </div>
+    </div>
+  );
 }
 
 export default function TablesPage() {
   return (
-      <div className="flex flex-col gap-6 h-full">
-        <header>
-          <h1 className="font-headline text-4xl font-bold">Table Management</h1>
-          <p className="text-muted-foreground">
-            Manage your restaurant's floor plan and assign staff to tables.
-          </p>
-        </header>
+      <DndProvider backend={HTML5Backend}>
+        <div className="flex flex-col gap-6 h-full">
+            <header>
+            <h1 className="font-headline text-4xl font-bold">Table Management</h1>
+            <p className="text-muted-foreground">
+                Manage your restaurant's floor plan and assign staff to tables.
+            </p>
+            </header>
 
-        <FloorPlan />
-        
-        <Separator className="my-4"/>
+            <FloorPlan />
+            
+            <Separator className="my-4"/>
 
-        <div className="space-y-2">
-            <h3 className="font-headline text-2xl font-bold">Status Legend</h3>
-            <div className="flex flex-wrap items-center gap-4 text-sm">
-                <div className="flex items-center gap-2">
-                    <div className="h-4 w-4 rounded-sm border-2 border-green-500 bg-green-500/10" />
-                    <span>Available</span>
-                </div>
-                 <div className="flex items-center gap-2">
-                    <div className="h-4 w-4 rounded-sm border-2 border-yellow-500 bg-yellow-500/10" />
-                    <span>Occupied</span>
-                </div>
-                 <div className="flex items-center gap-2">
-                    <div className="h-4 w-4 rounded-sm border-2 border-blue-500 bg-blue-500/10" />
-                    <span>Reserved</span>
-                </div>
-                 <div className="flex items-center gap-2">
-                    <div className="h-4 w-4 rounded-sm border-2 border-red-500 bg-red-500/10" />
-                    <span>Needs Attention</span>
+            <div className="space-y-2">
+                <h3 className="font-headline text-2xl font-bold">Status Legend</h3>
+                <div className="flex flex-wrap items-center gap-4 text-sm">
+                    <div className="flex items-center gap-2">
+                        <div className="h-4 w-4 rounded-sm border-2 border-green-500 bg-green-500/10" />
+                        <span>Available</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <div className="h-4 w-4 rounded-sm border-2 border-yellow-500 bg-yellow-500/10" />
+                        <span>Occupied</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <div className="h-4 w-4 rounded-sm border-2 border-blue-500 bg-blue-500/10" />
+                        <span>Reserved</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <div className="h-4 w-4 rounded-sm border-2 border-red-500 bg-red-500/10" />
+                        <span>Needs Attention</span>
+                    </div>
                 </div>
             </div>
         </div>
-      </div>
+      </DndProvider>
   );
 }
