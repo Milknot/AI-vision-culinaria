@@ -44,6 +44,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+
 
 type Employee = {
   id: string;
@@ -60,14 +72,14 @@ const initialStaff: Employee[] = [
   { id: 'EMP004', name: 'Diana Miller', email: 'diana@vision.com', role: 'Waiter', status: 'Inactive' },
 ];
 
-function AddEmployeeForm({ onEmployeeAdded }: { onEmployeeAdded: (employee: Omit<Employee, 'id'>) => void }) {
-    const [name, setName] = useState('');
-    const [email, setEmail] = useState('');
-    const [role, setRole] = useState<'Waiter' | 'Manager' | 'Chef'>('Waiter');
+function EmployeeForm({ onEmployeeSaved, employeeToEdit, onDone }: { onEmployeeSaved: (employee: Omit<Employee, 'id'>) => void, employeeToEdit?: Employee | null, onDone: () => void }) {
+    const [name, setName] = useState(employeeToEdit?.name || '');
+    const [email, setEmail] = useState(employeeToEdit?.email || '');
+    const [role, setRole] = useState<'Waiter' | 'Manager' | 'Chef'>(employeeToEdit?.role || 'Waiter');
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        onEmployeeAdded({ name, email, role, status: 'Active' });
+        onEmployeeSaved({ name, email, role, status: employeeToEdit?.status || 'Active' });
     };
     
     return (
@@ -93,7 +105,8 @@ function AddEmployeeForm({ onEmployeeAdded }: { onEmployeeAdded: (employee: Omit
                     </SelectContent>
                 </Select>
             </div>
-            <div className="flex justify-end pt-4">
+            <div className="flex justify-end pt-4 gap-2">
+                <Button type="button" variant="outline" onClick={onDone}>Cancel</Button>
                 <Button type="submit">Save Employee</Button>
             </div>
         </form>
@@ -102,18 +115,35 @@ function AddEmployeeForm({ onEmployeeAdded }: { onEmployeeAdded: (employee: Omit
 
 export default function StaffPage() {
     const [staff, setStaff] = useState<Employee[]>(initialStaff);
-    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [dialogMode, setDialogMode] = useState<'add' | 'edit' | null>(null);
+    const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
 
-    const handleEmployeeAdded = (newEmployee: Omit<Employee, 'id'>) => {
-        setStaff(prev => [
-            ...prev,
-            {
-                ...newEmployee,
-                id: `EMP${String(prev.length + 1).padStart(3, '0')}`,
-            }
-        ]);
-        setIsDialogOpen(false);
+    const handleSaveEmployee = (employeeData: Omit<Employee, 'id'>) => {
+        if (dialogMode === 'edit' && selectedEmployee) {
+            setStaff(prev => prev.map(emp => emp.id === selectedEmployee.id ? { ...emp, ...employeeData } : emp));
+        } else {
+            setStaff(prev => [
+                ...prev,
+                {
+                    ...employeeData,
+                    id: `EMP${String(prev.length + 1).padStart(3, '0')}`,
+                }
+            ]);
+        }
+        setDialogMode(null);
+        setSelectedEmployee(null);
     }
+    
+    const handleEditClick = (employee: Employee) => {
+        setSelectedEmployee(employee);
+        setDialogMode('edit');
+    }
+
+    const handleDelete = (employeeId: string) => {
+        // In a real app, this would be an API call.
+        setStaff(prev => prev.filter(emp => emp.id !== employeeId));
+    }
+
 
   return (
     <div className="flex flex-col gap-6">
@@ -122,24 +152,29 @@ export default function StaffPage() {
                 <h1 className="font-headline text-4xl font-bold">Staff Management</h1>
                 <p className="text-muted-foreground">Handle staff profiles and assignments efficiently.</p>
             </header>
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                <DialogTrigger asChild>
-                    <Button>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Add Employee
-                    </Button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-[425px]">
-                    <DialogHeader>
-                    <DialogTitle>Add New Employee</DialogTitle>
-                    <DialogDescription>
-                        Fill in the details below to add a new staff member.
-                    </DialogDescription>
-                    </DialogHeader>
-                    <AddEmployeeForm onEmployeeAdded={handleEmployeeAdded} />
-                </DialogContent>
-            </Dialog>
+            <Button onClick={() => setDialogMode('add')}>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Add Employee
+            </Button>
         </div>
+        <Dialog open={dialogMode !== null} onOpenChange={(isOpen) => !isOpen && setDialogMode(null)}>
+             <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                    <DialogTitle>{dialogMode === 'edit' ? 'Edit Employee' : 'Add New Employee'}</DialogTitle>
+                    <DialogDescription>
+                        {dialogMode === 'edit' ? 'Update the details for this staff member.' : 'Fill in the details below to add a new staff member.'}
+                    </DialogDescription>
+                </DialogHeader>
+                {dialogMode && (
+                    <EmployeeForm 
+                        key={selectedEmployee?.id || 'add'}
+                        onEmployeeSaved={handleSaveEmployee} 
+                        employeeToEdit={selectedEmployee} 
+                        onDone={() => setDialogMode(null)}
+                    />
+                )}
+            </DialogContent>
+        </Dialog>
       <Card>
         <CardHeader>
             <CardTitle>Employee Directory</CardTitle>
@@ -168,19 +203,35 @@ export default function StaffPage() {
                         <Badge variant={employee.status === 'Active' ? 'secondary' : 'outline'}>{employee.status}</Badge>
                     </TableCell>
                     <TableCell>
-                        <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button aria-haspopup="true" size="icon" variant="ghost">
-                            <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Toggle menu</span>
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem>Edit</DropdownMenuItem>
-                            <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
-                        </DropdownMenuContent>
-                        </DropdownMenu>
+                        <AlertDialog>
+                            <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button aria-haspopup="true" size="icon" variant="ghost">
+                                <MoreHorizontal className="h-4 w-4" />
+                                <span className="sr-only">Toggle menu</span>
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                <DropdownMenuItem onClick={() => handleEditClick(employee)}>Edit</DropdownMenuItem>
+                                <AlertDialogTrigger asChild>
+                                    <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+                                </AlertDialogTrigger>
+                            </DropdownMenuContent>
+                            </DropdownMenu>
+                             <AlertDialogContent>
+                                <AlertDialogHeader>
+                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    This action cannot be undone. This will permanently delete the employee record for {employee.name}.
+                                </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleDelete(employee.id)}>Delete</AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
                     </TableCell>
                     </TableRow>
                 ))}
