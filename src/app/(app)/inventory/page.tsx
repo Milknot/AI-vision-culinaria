@@ -1,11 +1,13 @@
 
 "use client";
 
+import { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PlusCircle, FileStack } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 type InventoryItem = {
     id: string;
@@ -27,6 +29,7 @@ const initialInventory: InventoryItem[] = [
 
 
 export default function InventoryPage() {
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const getStockProgressVariant = (stock: number, capacity: number, minThreshold: number) => {
     const percentage = (stock / capacity) * 100;
@@ -44,10 +47,23 @@ export default function InventoryPage() {
                 <h1 className="font-headline text-4xl font-bold">Inventory Control</h1>
                 <p className="text-muted-foreground">Automated inventory tracking and variance analysis.</p>
             </header>
-             <Button>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Receive Stock / Adjust
-            </Button>
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Receive Stock / Adjust
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Receive Stock / Perform Adjustment</DialogTitle>
+                  <DialogDescription>
+                    Update stock levels, perform physical counts, and analyze consumption variance.
+                  </DialogDescription>
+                </DialogHeader>
+                <p>Form for re-ordering and adjustments will be here.</p>
+              </DialogContent>
+            </Dialog>
         </div>
       
       <Card>
