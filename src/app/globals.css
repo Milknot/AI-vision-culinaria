@@ -4,27 +4,27 @@
 
 @layer base {
   :root {
-    --background: 340 67% 95%;
+    --background: 356 83% 95%; /* desaturated rose: #FCE4EC */
     --foreground: 224 71% 4%;
     --card: 0 0% 100%;
     --card-foreground: 224 71% 4%;
     --popover: 0 0% 100%;
     --popover-foreground: 224 71% 4%;
-    --primary: 1 79% 58%;
+    --primary: 1 79% 58%; /* tomato red: #E53935 */
     --primary-foreground: 0 0% 100%;
-    --secondary: 340 50% 90%;
+    --secondary: 356 50% 90%;
     --secondary-foreground: 224 71% 4%;
-    --muted: 340 50% 90%;
+    --muted: 356 50% 90%;
     --muted-foreground: 340 10% 45%;
-    --accent: 49 98% 60%;
+    --accent: 45 98% 60%; /* mustard yellow: #FDD835 */
     --accent-foreground: 224 71% 4%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 340 40% 85%;
-    --input: 340 40% 85%;
+    --border: 356 40% 85%;
+    --input: 356 40% 85%;
     --ring: 1 79% 58%;
     --chart-1: 1 79% 58%;
-    --chart-2: 49 98% 60%;
+    --chart-2: 45 98% 60%;
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
@@ -52,7 +52,7 @@
     --secondary-foreground: 0 0% 98%;
     --muted: 240 3.7% 15.9%;
     --muted-foreground: 240 5% 64.9%;
-    --accent: 49 98% 60%;
+    --accent: 45 98% 60%;
     --accent-foreground: 224 71% 4%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
@@ -60,7 +60,7 @@
     --input: 240 3.7% 15.9%;
     --ring: 1 79% 58%;
     --chart-1: 1 79% 58%;
-    --chart-2: 49 98% 60%;
+    --chart-2: 45 98% 60%;
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
