@@ -37,12 +37,10 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Switch } from '@/components/ui/switch';
-import { AddRecipeForm } from './add-recipe-form';
+import { AddRecipeForm, RecipeFormValues } from './add-recipe-form';
 
-type Recipe = {
+type Recipe = RecipeFormValues & {
   id: string;
-  name: string;
-  category: 'Appetizer' | 'Main Course' | 'Dessert' | 'Drink';
   status: 'active' | 'inactive';
 };
 
@@ -68,7 +66,7 @@ export default function RecipesPage() {
     );
   };
 
-  const handleRecipeAdded = (newRecipe: Omit<Recipe, 'id' | 'status'>) => {
+  const handleRecipeAdded = (newRecipe: RecipeFormValues) => {
     setRecipes(prev => [
         ...prev,
         {
@@ -96,14 +94,16 @@ export default function RecipesPage() {
               Add Recipe
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-xl">
+          <DialogContent className="max-w-4xl">
             <DialogHeader>
               <DialogTitle className="font-headline text-2xl">Create a New Recipe</DialogTitle>
               <DialogDescription>
                 Define a new recipe with its name, description, image, and category.
               </DialogDescription>
             </DialogHeader>
-            <AddRecipeForm onRecipeAdded={handleRecipeAdded} />
+            <div className="max-h-[80vh] overflow-y-auto p-1">
+              <AddRecipeForm onRecipeAdded={handleRecipeAdded} />
+            </div>
           </DialogContent>
         </Dialog>
       </div>
@@ -169,3 +169,5 @@ export default function RecipesPage() {
     </div>
   );
 }
+
+    

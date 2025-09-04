@@ -2,7 +2,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,20 +23,29 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Upload } from "lucide-react";
+import { PlusCircle, Trash2, Upload } from "lucide-react";
 import Image from "next/image";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 
 const recipeSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
   description: z.string().optional(),
   category: z.enum(["Appetizer", "Main Course", "Dessert", "Drink"]),
   imageUrl: z.string().url({ message: "Please enter a valid URL." }).optional(),
+  ingredients: z.array(z.object({ name: z.string().min(1, "Ingredient name is required.") })).optional(),
+  complements: z.array(z.object({ name: z.string().min(1, "Complement name is required.") })).optional(),
+  sizes: z.array(z.object({
+    name: z.string().min(1, "Size name is required."),
+    price: z.coerce.number().min(0, "Price must be a positive number."),
+    portionsPerRecipe: z.coerce.number().min(0, "Portions must be a positive number."),
+  })).optional(),
 });
 
-type RecipeFormValues = z.infer<typeof recipeSchema>;
+export type RecipeFormValues = z.infer<typeof recipeSchema>;
 
 interface AddRecipeFormProps {
-    onRecipeAdded: (recipe: Omit<RecipeFormValues, 'imageUrl'> & { category: "Appetizer" | "Main Course" | "Dessert" | "Drink" }) => void;
+    onRecipeAdded: (recipe: RecipeFormValues) => void;
 }
 
 export function AddRecipeForm({ onRecipeAdded }: AddRecipeFormProps) {
@@ -45,8 +54,27 @@ export function AddRecipeForm({ onRecipeAdded }: AddRecipeFormProps) {
     defaultValues: {
       name: "",
       description: "",
+      ingredients: [{ name: "" }],
+      complements: [{ name: "" }],
+      sizes: [{ name: "", price: 0, portionsPerRecipe: 1 }],
     },
   });
+
+  const { fields: ingredients, append: appendIngredient, remove: removeIngredient } = useFieldArray({
+    control: form.control,
+    name: "ingredients",
+  });
+
+  const { fields: complements, append: appendComplement, remove: removeComplement } = useFieldArray({
+    control: form.control,
+    name: "complements",
+  });
+
+  const { fields: sizes, append: appendSize, remove: removeSize } = useFieldArray({
+    control: form.control,
+    name: "sizes",
+  });
+
 
   function onSubmit(data: RecipeFormValues) {
     onRecipeAdded(data);
@@ -56,8 +84,8 @@ export function AddRecipeForm({ onRecipeAdded }: AddRecipeFormProps) {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <div className="flex gap-6">
-            <div className="w-1/3">
+        <div className="flex flex-col gap-6 lg:flex-row">
+            <div className="w-full space-y-2 lg:w-1/3">
                  <FormField
                     control={form.control}
                     name="imageUrl"
@@ -66,7 +94,7 @@ export function AddRecipeForm({ onRecipeAdded }: AddRecipeFormProps) {
                         <FormLabel>Image</FormLabel>
                         <FormControl>
                             <div className="relative flex aspect-square w-full cursor-pointer items-center justify-center rounded-lg border-2 border-dashed bg-muted/50 text-muted-foreground transition-colors hover:bg-muted">
-                            {field.value ? (
+                            {field.value && !form.formState.errors.imageUrl ? (
                                 <Image
                                     src={field.value}
                                     alt="Recipe image"
@@ -79,13 +107,11 @@ export function AddRecipeForm({ onRecipeAdded }: AddRecipeFormProps) {
                                     <span>Upload Image</span>
                                 </div>
                             )}
-                            {/* This is a visually hidden input for the URL */}
                              <Input
                                 type="text"
                                 {...field}
                                 className="absolute inset-0 h-full w-full opacity-0 cursor-pointer"
                                 placeholder="Enter image URL"
-                                // A real implementation would use a file input and upload handler
                              />
                             </div>
                         </FormControl>
@@ -93,9 +119,9 @@ export function AddRecipeForm({ onRecipeAdded }: AddRecipeFormProps) {
                         </FormItem>
                     )}
                  />
-                 <Input className="mt-2" placeholder="Or paste image URL" {...form.register('imageUrl')} />
+                 <Input placeholder="Or paste image URL" {...form.register('imageUrl')} />
             </div>
-            <div className="w-2/3 space-y-4">
+            <div className="w-full space-y-4 lg:w-2/3">
                 <FormField
                 control={form.control}
                 name="name"
@@ -132,27 +158,152 @@ export function AddRecipeForm({ onRecipeAdded }: AddRecipeFormProps) {
                     </FormItem>
                 )}
                 />
+                 <FormField
+                    control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Description</FormLabel>
+                        <FormControl>
+                            <Textarea
+                            placeholder="A short description of the recipe..."
+                            className="resize-none"
+                            {...field}
+                            />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
             </div>
         </div>
 
-        <FormField
-          control={form.control}
-          name="description"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Description</FormLabel>
-              <FormControl>
-                <Textarea
-                  placeholder="A short description of the recipe..."
-                  className="resize-none"
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        <Separator />
+
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-lg">Core Ingredients</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    {ingredients.map((field, index) => (
+                         <div key={field.id} className="flex items-center gap-2">
+                            <FormField
+                                control={form.control}
+                                name={`ingredients.${index}.name`}
+                                render={({ field }) => (
+                                    <FormItem className="flex-1">
+                                        <FormControl>
+                                            <Input placeholder="e.g. Pancetta" {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                             <Button type="button" variant="ghost" size="icon" onClick={() => removeIngredient(index)} disabled={ingredients.length <= 1}>
+                                <Trash2 className="h-4 w-4" />
+                            </Button>
+                         </div>
+                    ))}
+                    <Button type="button" variant="outline" size="sm" onClick={() => appendIngredient({ name: '' })}>
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Add Ingredient
+                    </Button>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-lg">Optional Complements</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    {complements.map((field, index) => (
+                         <div key={field.id} className="flex items-center gap-2">
+                             <FormField
+                                control={form.control}
+                                name={`complements.${index}.name`}
+                                render={({ field }) => (
+                                    <FormItem className="flex-1">
+                                        <FormControl>
+                                            <Input placeholder="e.g. Extra Cheese" {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                             <Button type="button" variant="ghost" size="icon" onClick={() => removeComplement(index)} disabled={complements.length <= 1}>
+                                <Trash2 className="h-4 w-4" />
+                            </Button>
+                         </div>
+                    ))}
+                    <Button type="button" variant="outline" size="sm" onClick={() => appendComplement({ name: '' })}>
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Add Complement
+                    </Button>
+                </CardContent>
+            </Card>
+        </div>
         
+        <Card>
+            <CardHeader>
+                <CardTitle className="text-lg">Saleable Sizes</CardTitle>
+                <FormDescription>Define different sizes, prices, and portion calculations for this recipe.</FormDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                 {sizes.map((field, index) => (
+                    <div key={field.id} className="grid grid-cols-1 items-start gap-4 rounded-md border p-4 md:grid-cols-4 md:gap-2">
+                        <FormField
+                            control={form.control}
+                            name={`sizes.${index}.name`}
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Size Name</FormLabel>
+                                    <FormControl>
+                                        <Input placeholder="e.g. Regular" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                         <FormField
+                            control={form.control}
+                            name={`sizes.${index}.price`}
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Price</FormLabel>
+                                    <FormControl>
+                                        <Input type="number" placeholder="e.g. 12.50" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                         <FormField
+                            control={form.control}
+                            name={`sizes.${index}.portionsPerRecipe`}
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Portions per Recipe</FormLabel>
+                                    <FormControl>
+                                        <Input type="number" placeholder="e.g. 1" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                         <div className="flex h-full items-center justify-end md:col-span-1 md:mt-6">
+                            <Button type="button" variant="ghost" size="icon" onClick={() => removeSize(index)} disabled={sizes.length <= 1}>
+                                <Trash2 className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    </div>
+                ))}
+                <Button type="button" variant="outline" size="sm" onClick={() => appendSize({ name: '', price: 0, portionsPerRecipe: 1 })}>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Add Size
+                </Button>
+            </CardContent>
+        </Card>
+
         <div className="flex justify-end">
           <Button type="submit">Save Recipe</Button>
         </div>
@@ -160,3 +311,5 @@ export function AddRecipeForm({ onRecipeAdded }: AddRecipeFormProps) {
     </Form>
   );
 }
+
+    
