@@ -6,8 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlusCircle, FileStack } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { PlusCircle, FileStack, AlertTriangle } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 type InventoryItem = {
     id: string;
@@ -27,6 +32,94 @@ const initialInventory: InventoryItem[] = [
     { id: "ITEM006", name: "Pizza Dough Ball", stock: 18, capacity: 150, minThreshold: 50, unitCost: 0.80 },
 ];
 
+function AdjustmentDialogContent({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
+    const [selectedProduct, setSelectedProduct] = useState<InventoryItem | null>(null);
+    const [showVariance, setShowVariance] = useState(false);
+
+    const handleProductSelect = (productId: string) => {
+        const product = initialInventory.find(p => p.id === productId) || null;
+        setSelectedProduct(product);
+        setShowVariance(false);
+    }
+    
+    return (
+        <DialogContent className="max-w-2xl">
+            <DialogHeader>
+                <DialogTitle>Receive Stock / Perform Adjustment</DialogTitle>
+                <DialogDescription>
+                Update stock levels, perform physical counts, and analyze consumption variance.
+                </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                    <Label htmlFor="product-select">Select Product</Label>
+                     <Select onValueChange={handleProductSelect}>
+                        <SelectTrigger id="product-select">
+                            <SelectValue placeholder="Choose a product to adjust..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {initialInventory.map(item => (
+                                <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+                
+                {selectedProduct && (
+                    <>
+                        <Separator />
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="physical-count">Actual Stock Before Restock</Label>
+                                <Input id="physical-count" type="number" placeholder="Enter physical count" />
+                            </div>
+                            <div className="space-y-2 flex items-end">
+                                <Button onClick={() => setShowVariance(true)} className="w-full">Analyze Consumption Variance</Button>
+                            </div>
+                        </div>
+
+                        {showVariance && (
+                            <Alert variant="destructive">
+                                <AlertTriangle className="h-4 w-4" />
+                                <AlertTitle>Consumption Variance Analysis</AlertTitle>
+                                <AlertDescription>
+                                    <p>Expected Consumption: <strong>10 units</strong></p>
+                                    <p>Actual Consumption: <strong>12 units</strong></p>
+                                    <p>Variance: <strong className="text-destructive-foreground">2 units (over-consumed)</strong></p>
+                                </AlertDescription>
+                            </Alert>
+                        )}
+                        
+                        <Separator />
+                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                             <div className="space-y-2">
+                                <Label htmlFor="quantity-received">Quantity Received</Label>
+                                <Input id="quantity-received" type="number" placeholder="e.g., 50" />
+                            </div>
+                             <div className="space-y-2">
+                                <Label htmlFor="unit-price">Unitary Price of New Stock</Label>
+                                <Input id="unit-price" type="number" placeholder="e.g., 1.55" />
+                            </div>
+                        </div>
+                        <Card className="bg-muted/50">
+                            <CardHeader>
+                                <CardTitle className="text-base">Calculation Preview</CardTitle>
+                            </CardHeader>
+                            <CardContent className="text-sm space-y-1">
+                                <p>New Weighted Average Cost: <strong className="font-mono">$1.52</strong></p>
+                                <p>New Stock Level: <strong className="font-mono">{selectedProduct.stock + 50} units</strong></p>
+                            </CardContent>
+                        </Card>
+                    </>
+                )}
+            </div>
+            <DialogFooter>
+                <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+                <Button disabled={!selectedProduct}>Save Adjustment</Button>
+            </DialogFooter>
+        </DialogContent>
+    )
+}
 
 export default function InventoryPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -54,15 +147,7 @@ export default function InventoryPage() {
                     Receive Stock / Adjust
                 </Button>
               </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Receive Stock / Perform Adjustment</DialogTitle>
-                  <DialogDescription>
-                    Update stock levels, perform physical counts, and analyze consumption variance.
-                  </DialogDescription>
-                </DialogHeader>
-                <p>Form for re-ordering and adjustments will be here.</p>
-              </DialogContent>
+              <AdjustmentDialogContent onOpenChange={setIsDialogOpen} />
             </Dialog>
         </div>
       
