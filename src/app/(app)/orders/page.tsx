@@ -2,7 +2,8 @@
 "use client";
 
 import { useState } from 'react';
-import { MoreHorizontal, Search, ListFilter } from 'lucide-react';
+import Link from 'next/link';
+import { MoreHorizontal, Search, ListFilter, PlusCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -86,10 +87,18 @@ export default function OrdersPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header>
-        <h1 className="font-headline text-4xl font-bold">Orders Dashboard</h1>
-        <p className="text-muted-foreground">A real-time overview of all restaurant orders.</p>
-      </header>
+      <div className="flex items-center justify-between">
+        <header>
+          <h1 className="font-headline text-4xl font-bold">Orders Dashboard</h1>
+          <p className="text-muted-foreground">A real-time overview of all restaurant orders.</p>
+        </header>
+         <Button asChild>
+              <Link href="/orders/new">
+                <PlusCircle className="mr-2 h-4 w-4" />
+                New Order
+              </Link>
+          </Button>
+      </div>
       <Card>
         <CardHeader>
           <CardTitle>All Orders</CardTitle>
