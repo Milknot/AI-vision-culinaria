@@ -14,6 +14,14 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -58,6 +66,43 @@ const initialOrders: Order[] = [
   { id: 'ORD005', table: 11, source: 'In-House', total: 55.2, status: 'Cancelled', timestamp: new Date('2023-10-22T20:00:00') },
   { id: 'ORD006', table: 1, source: 'Uber Eats', total: 33.75, status: 'In Progress', timestamp: new Date('2023-10-23T19:40:00') },
 ];
+
+function PaymentProcessingDialog({ order }: { order: Order }) {
+  return (
+      <DialogContent className="max-w-2xl">
+          <DialogHeader>
+              <DialogTitle>Process Payment for Order {order.id}</DialogTitle>
+              <DialogDescription>
+                  Total Amount: ${order.total.toFixed(2)}
+              </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-8 pt-4">
+              <div className="space-y-4">
+                  <h3 className="font-semibold">Split Bill</h3>
+                  <Button variant="outline" className="w-full justify-start">Split by Item</Button>
+                  <div className="flex items-center gap-2">
+                      <Input type="number" defaultValue="2" className="w-20" />
+                      <Button variant="outline" className="flex-1">Split Evenly</Button>
+                  </div>
+                   <h3 className="font-semibold pt-4">Payment Options</h3>
+                   <div className="flex gap-4">
+                        <Button className="flex-1">Cash</Button>
+                        <Button className="flex-1">Card</Button>
+                   </div>
+              </div>
+              <div className="space-y-4">
+                 <h3 className="font-semibold">Order Summary</h3>
+                  <Card>
+                      <CardContent className="p-4">
+                          <p>Order summary will be displayed here.</p>
+                      </CardContent>
+                  </Card>
+                   <Button variant="outline" className="w-full">Generate QR Code Summary</Button>
+              </div>
+          </div>
+      </DialogContent>
+  )
+}
 
 export default function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>(initialOrders);
@@ -203,6 +248,7 @@ export default function OrdersPage() {
                     </Badge>
                   </TableCell>
                   <TableCell>
+                   <Dialog>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button aria-haspopup="true" size="icon" variant="ghost">
@@ -214,9 +260,17 @@ export default function OrdersPage() {
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuItem>View Details</DropdownMenuItem>
                         <DropdownMenuItem>Change Status</DropdownMenuItem>
+                        {order.status === 'Completed' && (
+                            <DialogTrigger asChild>
+                                <DropdownMenuItem>Process Payment</DropdownMenuItem>
+                            </DialogTrigger>
+                        )}
+                        <DropdownMenuSeparator />
                         <DropdownMenuItem className="text-destructive">Cancel Order</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
+                    {order.status === 'Completed' && <PaymentProcessingDialog order={order} />}
+                   </Dialog>
                   </TableCell>
                 </TableRow>
               ))}
