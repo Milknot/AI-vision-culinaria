@@ -8,6 +8,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import { Plus, Minus, Trash2 } from 'lucide-react';
 import Image from 'next/image';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
+import { Label } from '@/components/ui/label';
 
 // Mock data, to be replaced with data from recipes
 const mockRecipes = [
@@ -29,8 +33,68 @@ type OrderItem = {
 
 const categories = ['Main Course', 'Appetizer', 'Dessert', 'Drink'];
 
+const initialTables = {
+    '1': { id: 1, top: 40, left: 80, shape: 'square', status: 'available' },
+    '2': { id: 2, top: 180, left: 50, shape: 'circle', status: 'occupied' },
+    '3': { id: 3, top: 40, left: 280, shape: 'circle', status: 'available' },
+    '4': { id: 4, top: 180, left: 250, shape: 'square', status: 'available' },
+};
+
+
+function FinalizeOrderDialog({ onOrderSubmitted }: { onOrderSubmitted: () => void }) {
+    const [selectedTable, setSelectedTable] = useState<number | null>(null);
+
+    const getStatusColor = (status: string) => {
+        switch(status) {
+            case 'available': return 'border-green-500 bg-green-500/10 hover:bg-green-500/20';
+            case 'occupied': return 'border-yellow-500 bg-yellow-500/10 cursor-not-allowed opacity-50';
+            default: return 'border-primary bg-card';
+        }
+    }
+    
+    return (
+        <DialogContent className="max-w-3xl">
+            <DialogHeader>
+                <DialogTitle>Finalize Order</DialogTitle>
+                <DialogDescription>Select a table and add any notes for the kitchen.</DialogDescription>
+            </DialogHeader>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
+                <div className="space-y-4">
+                    <Label className="font-semibold">Select Table</Label>
+                    <div className="relative h-96 w-full rounded-lg border-2 border-dashed p-4">
+                        {Object.values(initialTables).map(table => (
+                             <div
+                                key={table.id}
+                                onClick={() => table.status === 'available' && setSelectedTable(table.id)}
+                                style={{ top: table.top, left: table.left }}
+                                className={cn(
+                                    "absolute flex h-20 w-20 cursor-pointer flex-col items-center justify-center border-2 border-dashed transition-colors",
+                                    table.shape === 'square' ? 'rounded-md' : 'rounded-full',
+                                    getStatusColor(table.status),
+                                    selectedTable === table.id && "ring-2 ring-primary ring-offset-2"
+                                )}
+                             >
+                                <span className="font-bold text-sm">Table {table.id}</span>
+                                <span className="text-xs capitalize text-muted-foreground">{table.status}</span>
+                             </div>
+                        ))}
+                    </div>
+                </div>
+                <div className="space-y-4">
+                     <Label htmlFor="kitchen-notes" className="font-semibold">Kitchen Notes</Label>
+                    <Textarea id="kitchen-notes" placeholder="Any special requests for the kitchen..." className="h-48 resize-none" />
+                </div>
+            </div>
+            <div className="flex justify-end">
+                <Button onClick={onOrderSubmitted} disabled={!selectedTable}>Submit Order to Kitchen</Button>
+            </div>
+        </DialogContent>
+    )
+}
+
 export default function NewOrderPage() {
     const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
+    const [isFinalizeDialogOpen, setIsFinalizeDialogOpen] = useState(false);
 
     const addToOrder = (recipe: typeof mockRecipes[0]) => {
         setOrderItems(prev => {
@@ -46,9 +110,18 @@ export default function NewOrderPage() {
         setOrderItems(prev => prev.map(item => item.id === id ? { ...item, quantity: Math.max(0, item.quantity + amount) } : item).filter(item => item.quantity > 0));
     };
 
+    const handleOrderSubmitted = () => {
+        // In a real app, this would submit to a backend.
+        // For now, we'll just clear the order and close the dialog.
+        setOrderItems([]);
+        setIsFinalizeDialogOpen(false);
+        // Optionally, show a success toast.
+    }
+
     const total = orderItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
   return (
+    <Dialog open={isFinalizeDialogOpen} onOpenChange={setIsFinalizeDialogOpen}>
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 h-[calc(100vh-theme(spacing.24))]">
         <div className="lg:col-span-2">
              <Tabs defaultValue="Main Course" className="h-full flex flex-col">
@@ -116,11 +189,16 @@ export default function NewOrderPage() {
                             <span>Total</span>
                             <span>${total.toFixed(2)}</span>
                         </div>
-                         <Button className="w-full mt-4" disabled={orderItems.length === 0}>Finalize Order</Button>
+                         <DialogTrigger asChild>
+                            <Button className="w-full mt-4" disabled={orderItems.length === 0}>Finalize Order</Button>
+                         </DialogTrigger>
                     </div>
                 </CardContent>
             </Card>
         </div>
     </div>
+    <FinalizeOrderDialog onOrderSubmitted={handleOrderSubmitted}/>
+    </Dialog>
   );
 }
+
