@@ -14,6 +14,14 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -29,6 +37,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Switch } from '@/components/ui/switch';
+import { AddRecipeForm } from './add-recipe-form';
 
 type Recipe = {
   id: string;
@@ -47,6 +56,7 @@ const initialRecipes: Recipe[] = [
 
 export default function RecipesPage() {
   const [recipes, setRecipes] = useState<Recipe[]>(initialRecipes);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const handleStatusChange = (recipeId: string, newStatus: boolean) => {
     setRecipes(prevRecipes =>
@@ -58,6 +68,18 @@ export default function RecipesPage() {
     );
   };
 
+  const handleRecipeAdded = (newRecipe: Omit<Recipe, 'id' | 'status'>) => {
+    setRecipes(prev => [
+        ...prev,
+        {
+            ...newRecipe,
+            id: `REC${String(prev.length + 1).padStart(3, '0')}`,
+            status: 'active'
+        }
+    ]);
+    setIsDialogOpen(false);
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
@@ -67,10 +89,23 @@ export default function RecipesPage() {
             Manage recipes, ingredients, and pricing with precision.
           </p>
         </header>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Add Recipe
-        </Button>
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogTrigger asChild>
+            <Button>
+              <PlusCircle className="mr-2 h-4 w-4" />
+              Add Recipe
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-xl">
+            <DialogHeader>
+              <DialogTitle className="font-headline text-2xl">Create a New Recipe</DialogTitle>
+              <DialogDescription>
+                Define a new recipe with its name, description, image, and category.
+              </DialogDescription>
+            </DialogHeader>
+            <AddRecipeForm onRecipeAdded={handleRecipeAdded} />
+          </DialogContent>
+        </Dialog>
       </div>
 
       <Card>
