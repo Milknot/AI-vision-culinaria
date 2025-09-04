@@ -59,7 +59,7 @@ const DraggableTable: React.FC<DraggableTableProps> = ({ id, left, top, shape, c
 const TableToolboxItem = ({ shape }: { shape: 'square' | 'circle' }) => {
     const [{ isDragging }, drag] = useDrag(() => ({
         type: ItemTypes.TABLE,
-        item: { shape },
+        item: { shape }, // When dragging from toolbox, we only care about the shape
         collect: (monitor) => ({
             isDragging: monitor.isDragging(),
         }),
@@ -90,14 +90,14 @@ function FloorPlan() {
     accept: ItemTypes.TABLE,
     drop(item: { id?: number, shape: 'square' | 'circle', left?: number, top?: number }, monitor) {
       const delta = monitor.getDifferenceFromInitialOffset();
-
+      
+      // This handles moving an existing table
       if (item.id !== undefined && item.left !== undefined && item.top !== undefined) {
-        // It's an existing table being moved
         const left = Math.round(item.left + delta!.x);
         const top = Math.round(item.top + delta!.y);
         moveTable(item.id, left, top);
-      } else {
-        // It's a new table from the toolbox
+      } else { 
+        // This handles dropping a new table from the toolbox
         const dropTargetOffset = monitor.getClientOffset() as XYCoord;
         const canvas = document.getElementById('floorplan-canvas');
         const canvasRect = canvas?.getBoundingClientRect();
@@ -106,9 +106,9 @@ function FloorPlan() {
             const newId = Object.keys(tables).length + 1;
             const newTable: TableProps = {
                 id: newId,
-                shape: item.shape,
-                left: dropTargetOffset.x - canvasRect.left,
-                top: dropTargetOffset.y - canvasRect.top,
+                shape: item.shape, // Use shape from the toolbox item
+                left: dropTargetOffset.x - canvasRect.left - 40, // Adjust for centering
+                top: dropTargetOffset.y - canvasRect.top - 40, // Adjust for centering
             };
             setTables(prev => ({...prev, [newId]: newTable}));
         }
