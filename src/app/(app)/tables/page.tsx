@@ -6,10 +6,11 @@ import { DndProvider, useDrag, useDrop, XYCoord } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Hand, Square, Circle, User } from 'lucide-react';
+import { Hand, Square, Circle, User, Save } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { useToast } from "@/hooks/use-toast"
 
 const ItemTypes = {
   TABLE: 'table',
@@ -154,6 +155,7 @@ function FloorPlan() {
     '4': { id: 4, top: 180, left: 220, shape: 'square', status: 'needs attention' },
   });
   const [waiters, setWaiters] = useState<Waiter[]>(initialWaiters);
+  const { toast } = useToast()
 
   const handleAssignWaiter = useCallback((tableId: number, waiterId: string) => {
     setTables(prev => ({
@@ -198,6 +200,16 @@ function FloorPlan() {
       return undefined;
     },
   }), [moveTable, tables]);
+  
+  const handleSaveLayout = () => {
+    // In a real app, this would write to Firestore.
+    // For now, we'll log it to the console and show a toast.
+    console.log("Saving layout:", tables);
+    toast({
+        title: "Layout Saved!",
+        description: "The current table layout has been saved.",
+    });
+  }
 
   return (
     <div className="grid flex-1 grid-cols-1 gap-6 lg:grid-cols-4">
@@ -205,7 +217,7 @@ function FloorPlan() {
         <Card>
             <CardHeader>
             <CardTitle>Toolbox</CardTitle>
-            <CardDescription>Add tables</CardDescription>
+            <CardDescription>Add tables to the floor plan by dragging and dropping them.</CardDescription>
             </CardHeader>
             <CardContent className="flex justify-around gap-4">
             <TableToolboxItem shape="square" />
@@ -215,7 +227,7 @@ function FloorPlan() {
             <Card>
             <CardHeader>
             <CardTitle>Waiters</CardTitle>
-            <CardDescription>Assign to tables</CardDescription>
+            <CardDescription>Drag a waiter and drop them onto a table to assign them.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
             {waiters.map(waiter => <WaiterItem key={waiter.id} waiter={waiter} />)}
@@ -226,14 +238,14 @@ function FloorPlan() {
         <div className="lg:col-span-3">
             <Card className="h-full min-h-[70vh]">
             <CardHeader className="flex flex-row items-start justify-between">
-                <div>
+                <div className="space-y-1.5">
                     <CardTitle>Floor Plan & Assignments</CardTitle>
                     <CardDescription>Drag waiters to tables to assign them. Drag tables to move.</CardDescription>
                 </div>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Hand className="h-4 w-4" />
-                    <span>Drag & Drop</span>
-                </div>
+                <Button onClick={handleSaveLayout}>
+                    <Save className="mr-2 h-4 w-4" />
+                    Save Layout
+                </Button>
             </CardHeader>
             <CardContent ref={drop} id="floorplan-canvas" className="relative h-full w-full rounded-lg border-2 border-dashed">
                 {Object.values(tables).map((table) => (
