@@ -44,6 +44,19 @@ const recipeSchema = z.object({
 
 export type RecipeFormValues = z.infer<typeof recipeSchema>;
 
+// Mock data from inventory to simulate autocomplete
+const mockInventoryItems = [
+    { id: "ITEM001", name: "Spaghetti Pasta" },
+    { id: "ITEM002", name: "Pancetta" },
+    { id: "ITEM003", name: "Eggs (dozen)" },
+    { id: "ITEM004", name: "Parmesan Cheese (kg)" },
+    { id: "ITEM005", name: "Tomatoes (kg)" },
+    { id: "ITEM006", name: "Pizza Dough Ball" },
+    { id: "COMP001", name: "Extra Cheese" },
+    { id: "COMP002", name: "Spicy Sauce" },
+];
+
+
 interface AddRecipeFormProps {
     onRecipeAdded: (recipe: RecipeFormValues) => void;
 }
@@ -193,9 +206,18 @@ export function AddRecipeForm({ onRecipeAdded }: AddRecipeFormProps) {
                                 name={`ingredients.${index}.name`}
                                 render={({ field }) => (
                                     <FormItem className="flex-1">
-                                        <FormControl>
-                                            <Input placeholder="e.g. Pancetta" {...field} />
-                                        </FormControl>
+                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                            <FormControl>
+                                                <SelectTrigger>
+                                                    <SelectValue placeholder="Select an ingredient" />
+                                                </SelectTrigger>
+                                            </FormControl>
+                                            <SelectContent>
+                                                {mockInventoryItems.map(item => (
+                                                    <SelectItem key={item.id} value={item.name}>{item.name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
                                         <FormMessage />
                                     </FormItem>
                                 )}
@@ -223,9 +245,18 @@ export function AddRecipeForm({ onRecipeAdded }: AddRecipeFormProps) {
                                 name={`complements.${index}.name`}
                                 render={({ field }) => (
                                     <FormItem className="flex-1">
-                                        <FormControl>
-                                            <Input placeholder="e.g. Extra Cheese" {...field} />
-                                        </FormControl>
+                                       <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                            <FormControl>
+                                                <SelectTrigger>
+                                                    <SelectValue placeholder="Select a complement" />
+                                                </SelectTrigger>
+                                            </FormControl>
+                                            <SelectContent>
+                                                {mockInventoryItems.map(item => (
+                                                    <SelectItem key={item.id} value={item.name}>{item.name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
                                         <FormMessage />
                                     </FormItem>
                                 )}
@@ -311,5 +342,3 @@ export function AddRecipeForm({ onRecipeAdded }: AddRecipeFormProps) {
     </Form>
   );
 }
-
-    
