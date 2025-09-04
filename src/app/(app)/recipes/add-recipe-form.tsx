@@ -58,13 +58,14 @@ const mockInventoryItems = [
 
 
 interface AddRecipeFormProps {
-    onRecipeAdded: (recipe: RecipeFormValues) => void;
+    onRecipeSaved: (recipe: RecipeFormValues) => void;
+    initialData?: RecipeFormValues | null;
 }
 
-export function AddRecipeForm({ onRecipeAdded }: AddRecipeFormProps) {
+export function AddRecipeForm({ onRecipeSaved, initialData }: AddRecipeFormProps) {
   const form = useForm<RecipeFormValues>({
     resolver: zodResolver(recipeSchema),
-    defaultValues: {
+    defaultValues: initialData || {
       name: "",
       description: "",
       ingredients: [{ name: "" }],
@@ -90,7 +91,7 @@ export function AddRecipeForm({ onRecipeAdded }: AddRecipeFormProps) {
 
 
   function onSubmit(data: RecipeFormValues) {
-    onRecipeAdded(data);
+    onRecipeSaved(data);
     form.reset();
   }
 

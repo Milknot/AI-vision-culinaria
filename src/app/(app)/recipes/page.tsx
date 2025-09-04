@@ -45,16 +45,17 @@ type Recipe = RecipeFormValues & {
 };
 
 const initialRecipes: Recipe[] = [
-  { id: 'REC001', name: 'Spaghetti Carbonara', category: 'Main Course', status: 'active' },
-  { id: 'REC002', name: 'Bruschetta', category: 'Appetizer', status: 'active' },
-  { id: 'REC003', name: 'Tiramisu', category: 'Dessert', status: 'inactive' },
-  { id: 'REC004', name: 'Margherita Pizza', category: 'Main Course', status: 'active' },
-  { id: 'REC005', name: 'Mojito', category: 'Drink', status: 'active' },
+  { id: 'REC001', name: 'Spaghetti Carbonara', category: 'Main Course', status: 'active', ingredients: [{name: 'Spaghetti Pasta'}, {name: 'Pancetta'}, {name: 'Eggs (dozen)'}], sizes: [{name: 'Regular', price: 15.99, portionsPerRecipe: 1}] },
+  { id: 'REC002', name: 'Bruschetta', category: 'Appetizer', status: 'active', ingredients: [{name: 'Tomatoes (kg)'}], sizes: [{name: 'Standard', price: 8.50, portionsPerRecipe: 1}] },
+  { id: 'REC003', name: 'Tiramisu', category: 'Dessert', status: 'inactive', ingredients: [{name: 'Eggs (dozen)'}], sizes: [{name: 'Slice', price: 7.00, portionsPerRecipe: 1}] },
+  { id: 'REC004', name: 'Margherita Pizza', category: 'Main Course', status: 'active', ingredients: [{name: 'Pizza Dough Ball'}, {name: 'Tomatoes (kg)'}], sizes: [{name: '12-inch', price: 12.00, portionsPerRecipe: 1}] },
+  { id: 'REC005', name: 'Mojito', category: 'Drink', status: 'active', ingredients: [], sizes: [{name: 'Glass', price: 9.50, portionsPerRecipe: 1}] },
 ];
 
 export default function RecipesPage() {
   const [recipes, setRecipes] = useState<Recipe[]>(initialRecipes);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [dialogMode, setDialogMode] = useState<'add' | 'edit' | null>(null);
+  const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
 
   const handleStatusChange = (recipeId: string, newStatus: boolean) => {
     setRecipes(prevRecipes =>
@@ -66,16 +67,31 @@ export default function RecipesPage() {
     );
   };
 
-  const handleRecipeAdded = (newRecipe: RecipeFormValues) => {
-    setRecipes(prev => [
-        ...prev,
-        {
-            ...newRecipe,
-            id: `REC${String(prev.length + 1).padStart(3, '0')}`,
-            status: 'active'
-        }
-    ]);
-    setIsDialogOpen(false);
+  const handleRecipeSaved = (recipeData: RecipeFormValues) => {
+    if (dialogMode === 'edit' && selectedRecipe) {
+        setRecipes(prev => prev.map(rec => rec.id === selectedRecipe.id ? { ...selectedRecipe, ...recipeData } : rec));
+    } else {
+        setRecipes(prev => [
+            ...prev,
+            {
+                ...recipeData,
+                id: `REC${String(prev.length + 1).padStart(3, '0')}`,
+                status: 'active'
+            }
+        ]);
+    }
+    setDialogMode(null);
+    setSelectedRecipe(null);
+  }
+  
+  const handleAddClick = () => {
+    setSelectedRecipe(null);
+    setDialogMode('add');
+  }
+
+  const handleEditClick = (recipe: Recipe) => {
+    setSelectedRecipe(recipe);
+    setDialogMode('edit');
   }
 
   return (
@@ -87,26 +103,32 @@ export default function RecipesPage() {
             Manage recipes, ingredients, and pricing with precision.
           </p>
         </header>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Add Recipe
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-4xl">
+        <Button onClick={handleAddClick}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Add Recipe
+        </Button>
+      </div>
+      <Dialog open={dialogMode !== null} onOpenChange={(isOpen) => !isOpen && setDialogMode(null)}>
+        <DialogContent className="max-w-4xl">
             <DialogHeader>
-              <DialogTitle className="font-headline text-2xl">Create a New Recipe</DialogTitle>
-              <DialogDescription>
-                Define a new recipe with its name, description, image, and category.
-              </DialogDescription>
+            <DialogTitle className="font-headline text-2xl">
+                {dialogMode === 'edit' ? 'Edit Recipe' : 'Create a New Recipe'}
+            </DialogTitle>
+            <DialogDescription>
+                {dialogMode === 'edit' ? 'Update the details for this recipe.' : 'Define a new recipe with its name, description, image, and category.'}
+            </DialogDescription>
             </DialogHeader>
             <div className="max-h-[80vh] overflow-y-auto p-1">
-              <AddRecipeForm onRecipeAdded={handleRecipeAdded} />
+                {dialogMode && (
+                    <AddRecipeForm
+                        key={selectedRecipe?.id || 'add-form'}
+                        onRecipeSaved={handleRecipeSaved}
+                        initialData={selectedRecipe}
+                    />
+                )}
             </div>
-          </DialogContent>
-        </Dialog>
-      </div>
+        </DialogContent>
+      </Dialog>
 
       <Card>
         <CardHeader>
@@ -155,7 +177,7 @@ export default function RecipesPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem>Edit</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleEditClick(recipe)}>Edit</DropdownMenuItem>
                         <DropdownMenuItem>Delete</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -169,5 +191,3 @@ export default function RecipesPage() {
     </div>
   );
 }
-
-    
