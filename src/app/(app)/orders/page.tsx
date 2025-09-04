@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { MoreHorizontal, Search, ListFilter, PlusCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -110,6 +110,44 @@ export default function OrdersPage() {
     from: new Date(2023, 9, 20),
     to: addDays(new Date(2023, 9, 20), 5),
   })
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+        setOrders(prevOrders => {
+            const updatableOrders = prevOrders.filter(o => o.status !== 'Completed' && o.status !== 'Cancelled');
+            if (updatableOrders.length === 0) return prevOrders;
+
+            // Decide whether to add a new order or update an existing one
+            if (Math.random() > 0.6 && prevOrders.length < 10) {
+                 // Add a new order
+                 const newOrderId = `ORD${String(prevOrders.length + 10).padStart(3, '0')}`;
+                 const newOrder: Order = {
+                    id: newOrderId,
+                    table: Math.floor(Math.random() * 15) + 1,
+                    source: (['In-House', 'Uber Eats', 'Online'] as const)[Math.floor(Math.random() * 3)],
+                    total: Math.random() * 100 + 20,
+                    status: 'New',
+                    timestamp: new Date(),
+                 };
+                 return [newOrder, ...prevOrders];
+            } else {
+                 // Update an existing order
+                const orderToUpdate = updatableOrders[Math.floor(Math.random() * updatableOrders.length)];
+                let newStatus: Order['status'] = orderToUpdate.status;
+                
+                if (orderToUpdate.status === 'New') {
+                    newStatus = 'In Progress';
+                } else if (orderToUpdate.status === 'In Progress') {
+                    newStatus = 'Completed';
+                }
+                
+                return prevOrders.map(o => o.id === orderToUpdate.id ? { ...o, status: newStatus } : o);
+            }
+        })
+    }, 3000); // Update every 3 seconds
+
+    return () => clearInterval(interval);
+  }, []);
 
   const getStatusBadgeVariant = (status: Order['status']) => {
     switch (status) {
