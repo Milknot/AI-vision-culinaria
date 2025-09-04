@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useCallback } from 'react';
-import { DndProvider, useDrag, useDrop } from 'react-dnd';
+import { DndProvider, useDrag, useDrop, XYCoord } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -73,7 +73,7 @@ const TableToolboxItem = ({ shape }: { shape: 'square' | 'circle' }) => {
     )
 }
 
-export default function TablesPage() {
+function FloorPlan() {
   const [tables, setTables] = useState<Record<string, TableProps>>({
     '1': { id: 1, top: 20, left: 80, shape: 'square' },
     '2': { id: 2, top: 120, left: 20, shape: 'circle' },
@@ -90,22 +90,25 @@ export default function TablesPage() {
     accept: ItemTypes.TABLE,
     drop(item: { id?: number, shape: 'square' | 'circle', left?: number, top?: number }, monitor) {
       const delta = monitor.getDifferenceFromInitialOffset();
+
       if (item.id !== undefined && item.left !== undefined && item.top !== undefined) {
         // It's an existing table being moved
-        const left = Math.round(item.left + delta.x);
-        const top = Math.round(item.top + delta.y);
+        const left = Math.round(item.left + delta!.x);
+        const top = Math.round(item.top + delta!.y);
         moveTable(item.id, left, top);
       } else {
         // It's a new table from the toolbox
-        const dropTargetOffset = monitor.getClientOffset();
-        if (dropTargetOffset) {
+        const dropTargetOffset = monitor.getClientOffset() as XYCoord;
+        const canvas = document.getElementById('floorplan-canvas');
+        const canvasRect = canvas?.getBoundingClientRect();
+
+        if (dropTargetOffset && canvasRect) {
             const newId = Object.keys(tables).length + 1;
             const newTable: TableProps = {
                 id: newId,
                 shape: item.shape,
-                // TODO: Adjust for canvas position
-                left: dropTargetOffset.x - 250, 
-                top: dropTargetOffset.y - 150,
+                left: dropTargetOffset.x - canvasRect.left,
+                top: dropTargetOffset.y - canvasRect.top,
             };
             setTables(prev => ({...prev, [newId]: newTable}));
         }
@@ -114,6 +117,29 @@ export default function TablesPage() {
     },
   }), [moveTable, tables]);
 
+  return (
+        <div className="lg:col-span-3">
+            <Card className="h-full min-h-[60vh]">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>Floor Plan</CardTitle>
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Hand className="h-4 w-4" />
+                    <span>Drag tables to arrange them</span>
+                </div>
+              </CardHeader>
+              <CardContent ref={drop} id="floorplan-canvas" className="relative h-full w-full rounded-lg border-2 border-dashed">
+                {Object.values(tables).map((table) => (
+                  <DraggableTable key={table.id} id={table.id} left={table.left} top={table.top} shape={table.shape}>
+                    <span className="font-bold text-lg">{table.id}</span>
+                  </DraggableTable>
+                ))}
+              </CardContent>
+            </Card>
+          </div>
+    )
+}
+
+export default function TablesPage() {
   return (
     <DndProvider backend={HTML5Backend}>
       <div className="flex flex-col gap-6 h-full">
@@ -136,24 +162,7 @@ export default function TablesPage() {
               </CardContent>
             </Card>
           </div>
-          <div className="lg:col-span-3">
-            <Card className="h-full min-h-[60vh]">
-              <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle>Floor Plan</CardTitle>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Hand className="h-4 w-4" />
-                    <span>Drag tables to arrange them</span>
-                </div>
-              </CardHeader>
-              <CardContent ref={drop} className="relative h-full w-full rounded-lg border-2 border-dashed">
-                {Object.values(tables).map((table) => (
-                  <DraggableTable key={table.id} id={table.id} left={table.left} top={table.top} shape={table.shape}>
-                    <span className="font-bold text-lg">{table.id}</span>
-                  </DraggableTable>
-                ))}
-              </CardContent>
-            </Card>
-          </div>
+          <FloorPlan />
         </div>
       </div>
     </DndProvider>
