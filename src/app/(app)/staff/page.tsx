@@ -18,7 +18,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import {
   DropdownMenu,
@@ -76,10 +75,12 @@ function EmployeeForm({ onEmployeeSaved, employeeToEdit, onDone }: { onEmployeeS
     const [name, setName] = useState(employeeToEdit?.name || '');
     const [email, setEmail] = useState(employeeToEdit?.email || '');
     const [role, setRole] = useState<'Waiter' | 'Manager' | 'Chef'>(employeeToEdit?.role || 'Waiter');
+    const [status, setStatus] = useState<'Active' | 'Inactive'>(employeeToEdit?.status || 'Active');
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        onEmployeeSaved({ name, email, role, status: employeeToEdit?.status || 'Active' });
+        onEmployeeSaved({ name, email, role, status });
+        onDone();
     };
     
     return (
@@ -102,6 +103,18 @@ function EmployeeForm({ onEmployeeSaved, employeeToEdit, onDone }: { onEmployeeS
                         <SelectItem value="Waiter">Waiter</SelectItem>
                         <SelectItem value="Manager">Manager</SelectItem>
                         <SelectItem value="Chef">Chef</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="status" className="text-right">Status</Label>
+                 <Select onValueChange={(value: Employee['status']) => setStatus(value)} defaultValue={status}>
+                    <SelectTrigger className="col-span-3">
+                        <SelectValue placeholder="Select a status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="Active">Active</SelectItem>
+                        <SelectItem value="Inactive">Inactive</SelectItem>
                     </SelectContent>
                 </Select>
             </div>
@@ -134,6 +147,11 @@ export default function StaffPage() {
         setSelectedEmployee(null);
     }
     
+    const handleAddClick = () => {
+        setSelectedEmployee(null);
+        setDialogMode('add');
+    }
+
     const handleEditClick = (employee: Employee) => {
         setSelectedEmployee(employee);
         setDialogMode('edit');
@@ -152,7 +170,7 @@ export default function StaffPage() {
                 <h1 className="font-headline text-4xl font-bold">Staff Management</h1>
                 <p className="text-muted-foreground">Handle staff profiles and assignments efficiently.</p>
             </header>
-            <Button onClick={() => setDialogMode('add')}>
+            <Button onClick={handleAddClick}>
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Add Employee
             </Button>
