@@ -1,22 +1,98 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ClipboardList } from "lucide-react";
+
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { PlusCircle, FileStack } from "lucide-react";
+
+type InventoryItem = {
+    id: string;
+    name: string;
+    stock: number;
+    capacity: number;
+    minThreshold: number;
+    unitCost: number;
+};
+
+const initialInventory: InventoryItem[] = [
+    { id: "ITEM001", name: "Spaghetti Pasta", stock: 50, capacity: 100, minThreshold: 20, unitCost: 1.50 },
+    { id: "ITEM002", name: "Pancetta", stock: 15, capacity: 50, minThreshold: 10, unitCost: 8.75 },
+    { id: "ITEM003", name: "Eggs (dozen)", stock: 8, capacity: 24, minThreshold: 5, unitCost: 2.20 },
+    { id: "ITEM004", name: "Parmesan Cheese (kg)", stock: 25, capacity: 40, minThreshold: 10, unitCost: 15.00 },
+    { id: "ITEM005", name: "Tomatoes (kg)", stock: 40, capacity: 100, minThreshold: 30, unitCost: 3.00 },
+    { id: "ITEM006", name: "Pizza Dough Ball", stock: 18, capacity: 150, minThreshold: 50, unitCost: 0.80 },
+];
+
 
 export default function InventoryPage() {
+
+  const getStockProgressVariant = (stock: number, capacity: number, minThreshold: number) => {
+    const percentage = (stock / capacity) * 100;
+    const thresholdPercentage = (minThreshold / capacity) * 100;
+
+    if (percentage < thresholdPercentage) return "destructive";
+    if (percentage < thresholdPercentage * 1.5) return "accent";
+    return "primary";
+  }
+
   return (
     <div className="flex flex-col gap-6">
-      <header>
-        <h1 className="font-headline text-4xl font-bold">Inventory Control</h1>
-        <p className="text-muted-foreground">Automated inventory tracking and variance analysis.</p>
-      </header>
-      <Card className="flex flex-1 flex-col items-center justify-center border-dashed py-24">
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-4 rounded-full bg-secondary p-4">
-            <ClipboardList className="h-12 w-12 text-muted-foreground" />
+       <div className="flex items-center justify-between">
+            <header>
+                <h1 className="font-headline text-4xl font-bold">Inventory Control</h1>
+                <p className="text-muted-foreground">Automated inventory tracking and variance analysis.</p>
+            </header>
+             <Button>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Receive Stock / Adjust
+            </Button>
+        </div>
+      
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-3">
+             <FileStack className="h-6 w-6" />
+             <CardTitle>Inventory Dashboard</CardTitle>
           </div>
-          <CardTitle className="font-headline text-2xl">Coming Soon</CardTitle>
+          <CardDescription>
+            A central view of all products, displaying current stock levels and costs.
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-muted-foreground">Our advanced inventory control system is currently in development.</p>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Product Name</TableHead>
+                <TableHead className="w-[30%]">Current Stock Level</TableHead>
+                <TableHead className="text-center">Min. Threshold</TableHead>
+                <TableHead className="text-right">Weighted Avg. Unit Cost</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+                {initialInventory.map(item => (
+                    <TableRow key={item.id}>
+                        <TableCell className="font-medium">{item.name}</TableCell>
+                        <TableCell>
+                            <div className="flex items-center gap-4">
+                                <Progress 
+                                  value={(item.stock / item.capacity) * 100} 
+                                  className="h-3"
+                                  indicatorClassName={
+                                      getStockProgressVariant(item.stock, item.capacity, item.minThreshold) === "destructive" ? "bg-destructive" :
+                                      getStockProgressVariant(item.stock, item.capacity, item.minThreshold) === "accent" ? "bg-accent" : "bg-primary"
+                                  }
+                                />
+                                <span className="text-sm text-muted-foreground whitespace-nowrap">{item.stock} / {item.capacity}</span>
+                            </div>
+                        </TableCell>
+                         <TableCell className="text-center">{item.minThreshold}</TableCell>
+                        <TableCell className="text-right">${item.unitCost.toFixed(2)}</TableCell>
+                    </TableRow>
+                ))}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
     </div>
