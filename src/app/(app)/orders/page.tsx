@@ -47,7 +47,14 @@ import {
 import { Calendar } from "@/components/ui/calendar"
 import { DateRange } from "react-day-picker"
 import { addDays, format } from "date-fns"
+import { Separator } from '@/components/ui/separator';
 
+type OrderItem = {
+    id: string;
+    name: string;
+    quantity: number;
+    price: number;
+};
 
 type Order = {
   id: string;
@@ -56,18 +63,23 @@ type Order = {
   total: number;
   status: 'New' | 'In Progress' | 'Completed' | 'Cancelled';
   timestamp: Date;
+  items: OrderItem[];
 };
 
 const initialOrders: Order[] = [
-  { id: 'ORD001', table: 5, source: 'In-House', total: 42.5, status: 'Completed', timestamp: new Date('2023-10-23T19:30:00') },
-  { id: 'ORD002', table: 2, source: 'Uber Eats', total: 89.9, status: 'In Progress', timestamp: new Date('2023-10-23T19:25:00') },
-  { id: 'ORD003', table: 8, source: 'In-House', total: 120.0, status: 'Completed', timestamp: new Date('2023-10-23T19:15:00') },
-  { id: 'ORD004', table: 3, source: 'Online', total: 25.0, status: 'New', timestamp: new Date('2023-10-23T19:35:00') },
-  { id: 'ORD005', table: 11, source: 'In-House', total: 55.2, status: 'Cancelled', timestamp: new Date('2023-10-22T20:00:00') },
-  { id: 'ORD006', table: 1, source: 'Uber Eats', total: 33.75, status: 'In Progress', timestamp: new Date('2023-10-23T19:40:00') },
+  { id: 'ORD001', table: 5, source: 'In-House', total: 42.5, status: 'Completed', timestamp: new Date('2023-10-23T19:30:00'), items: [{id: 'ITEM001', name: 'Spaghetti Carbonara', quantity: 1, price: 15.99}, {id: 'ITEM002', name: 'Mojito', quantity: 2, price: 9.50}, {id: 'ITEM003', name: 'Bruschetta', quantity: 1, price: 8.51}]},
+  { id: 'ORD002', table: 2, source: 'Uber Eats', total: 89.9, status: 'In Progress', timestamp: new Date('2023-10-23T19:25:00'), items: [{id: 'ITEM004', name: 'Margherita Pizza', quantity: 2, price: 12.00}, {id: 'ITEM005', name: 'Caesar Salad', quantity: 1, price: 10.00}] },
+  { id: 'ORD003', table: 8, source: 'In-House', total: 120.0, status: 'Completed', timestamp: new Date('2023-10-23T19:15:00'), items: [{id: 'ITEM006', name: 'Tiramisu', quantity: 1, price: 7.00}] },
+  { id: 'ORD004', table: 3, source: 'Online', total: 25.0, status: 'New', timestamp: new Date('2023-10-23T19:35:00'), items: [{id: 'ITEM007', name: 'Still Water', quantity: 3, price: 2.50}] },
+  { id: 'ORD005', table: 11, source: 'In-House', total: 55.2, status: 'Cancelled', timestamp: new Date('2023-10-22T20:00:00'), items: [] },
+  { id: 'ORD006', table: 1, source: 'Uber Eats', total: 33.75, status: 'In Progress', timestamp: new Date('2023-10-23T19:40:00'), items: [{id: 'ITEM001', name: 'Spaghetti Carbonara', quantity: 1, price: 15.99}] },
 ];
 
 function PaymentProcessingDialog({ order }: { order: Order }) {
+  const subtotal = order.items.reduce((sum, item) => sum + item.quantity * item.price, 0);
+  const tax = subtotal * 0.08; // 8% tax
+  const total = subtotal + tax;
+  
   return (
       <DialogContent className="max-w-2xl">
           <DialogHeader>
@@ -76,7 +88,7 @@ function PaymentProcessingDialog({ order }: { order: Order }) {
                   Total Amount: ${order.total.toFixed(2)}
               </DialogDescription>
           </DialogHeader>
-          <div className="grid grid-cols-2 gap-8 pt-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-4">
               <div className="space-y-4">
                   <h3 className="font-semibold">Split Bill</h3>
                   <Button variant="outline" className="w-full justify-start">Split by Item</Button>
@@ -93,8 +105,40 @@ function PaymentProcessingDialog({ order }: { order: Order }) {
               <div className="space-y-4">
                  <h3 className="font-semibold">Order Summary</h3>
                   <Card>
-                      <CardContent className="p-4">
-                          <p>Order summary will be displayed here.</p>
+                      <CardContent className="p-4 space-y-4">
+                          <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="w-[60%]">Item</TableHead>
+                                    <TableHead className="text-center">Qty</TableHead>
+                                    <TableHead className="text-right">Total</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {order.items.map(item => (
+                                    <TableRow key={item.id}>
+                                        <TableCell className="font-medium">{item.name}</TableCell>
+                                        <TableCell className="text-center">{item.quantity}</TableCell>
+                                        <TableCell className="text-right">${(item.quantity * item.price).toFixed(2)}</TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                          </Table>
+                          <Separator />
+                           <div className="space-y-1 text-sm">
+                                <div className="flex justify-between">
+                                    <span>Subtotal</span>
+                                    <span>${subtotal.toFixed(2)}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span>Tax (8%)</span>
+                                    <span>${tax.toFixed(2)}</span>
+                                </div>
+                                <div className="flex justify-between font-bold text-base">
+                                    <span>Total</span>
+                                    <span>${total.toFixed(2)}</span>
+                                </div>
+                           </div>
                       </CardContent>
                   </Card>
                    <Button variant="outline" className="w-full">Generate QR Code Summary</Button>
@@ -128,6 +172,7 @@ export default function OrdersPage() {
                     total: Math.random() * 100 + 20,
                     status: 'New',
                     timestamp: new Date(),
+                    items: [{id: 'ITEM001', name: 'New Item', quantity: 1, price: 10.00}]
                  };
                  return [newOrder, ...prevOrders];
             } else {
